@@ -181,6 +181,13 @@ Runs 6 to 8 were trained on RTX A6000 GPUs, five or six runs sharing a GPU, in 3
 The per-run metrics are several hundred megabytes and are not in the repository. The tables
 and figures under `reports/` were generated from them.
 
+## ViT study
+
+The report's vision-transformer part (few-shot learning of never-seen classes in a ViT-S/16 trained with
+AdamW, Muon and SGD) is in [`vit/`](vit/README.md): its figures, the script that draws them
+(`python vit/make_figs.py`) and the numbers they are drawn from. The code that trained and tested the ViTs, and
+the full write-up of that part, are at https://github.com/Lukewangw/optimzerforicl.
+
 ## References
 
 Garg et al. 2022 (arXiv:2208.01066); Raventós et al. 2023 (arXiv:2306.15063); Singh et al.
