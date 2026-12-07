@@ -9,8 +9,8 @@ This script copies the block out of the page into a JSON file without changing a
 holds anything that looks like a file path, an address or a user name.
 
 The per-run read-outs (156 MB), the checkpoints and the results page are not public, so this script documents
-the provenance of the data file; the figures themselves need only the data file. The training, evaluation and
-analysis code is at https://github.com/Lukewangw/optimzerforicl.
+the provenance of the data file; the figures themselves need only the data file. The scripts that computed the
+block are in vit/icl/ (results/page_data.py gathers it).
 """
 import json
 import os

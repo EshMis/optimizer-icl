@@ -184,9 +184,11 @@ and figures under `reports/` were generated from them.
 ## ViT study
 
 The report's vision-transformer part (few-shot learning of never-seen classes in a ViT-S/16 trained with
-AdamW, Muon and SGD) is in [`vit/`](vit/README.md): its figures, the script that draws them
-(`python vit/make_figs.py`) and the numbers they are drawn from. The code that trained and tested the ViTs, and
-the full write-up of that part, are at https://github.com/Lukewangw/optimzerforicl.
+AdamW, Muon and SGD) is in [`vit/`](vit/README.md): its write-up ([`vit/REPORT.md`](vit/REPORT.md)), figures, the
+script that draws them (`python vit/make_figs.py`), the numbers they are drawn from, and the code that trained
+and tested the ViTs (`vit/icl/`, with its own `vit/requirements.txt`). That code is a separate package from the
+root's `icl/`, so it runs from inside `vit/`: `cd vit && python -m pytest icl/tests`. The per-run read-outs and
+checkpoints of that study are not in the repository.
 
 ## References
 

@@ -1,0 +1,15 @@
+# The ViT study (vit/). Install with: pip install -r vit/requirements.txt
+#
+# torch: every one of the 48 training runs records torch 2.14.0+cu130 (Python 3.12) in its run.json. The test suite
+#   was also run on the cluster under torch 2.15.0 with numpy 2.5.4. The code needs a torch that has
+#   torch.optim.Muon (2.9 or later).
+# matplotlib: the version that drew the figures in vit/figs (it is written into each PDF).
+# Pillow, pyarrow, scipy, pytest: the versions on the cluster were not recorded. The test suite passes on a Mac
+#   (CPU, Python 3.13) with torch 2.9.1, numpy 2.2.3 and the versions given here as lower bounds.
+torch==2.14.0
+numpy==2.5.4
+matplotlib==3.10.0
+Pillow>=11.1.0
+pyarrow>=26.0.1
+scipy>=1.15.2
+pytest>=9.2.0
