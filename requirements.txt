@@ -1,0 +1,5 @@
+# Versions this code was last run with (2026-12-06, Python 3.13, CPU). The Muon in icl/optim.py
+# is our own implementation, so any recent torch should work.
+numpy==2.4.4
+torch==2.11.0
+matplotlib==3.10.7

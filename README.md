@@ -134,6 +134,26 @@ Runs 6 to 8.
 - [`PLAN.md`](PLAN.md): the design, measurements, primary endpoints, significance test and fallbacks, fixed before the runs
 - [`reports/`](reports): the generated tables and figures behind every number
 
+## Where each part of the paper comes from
+
+This repository is the single source for the paper's code and generated results. Section,
+figure and table numbers follow the first submitted draft.
+
+| Paper | Runs | Source |
+|---|---|---|
+| Sec. 4 headline, Figs 1 and 2, Appendix B | Runs 1 to 5 (779 runs, CPU) | `WRITEUP.md`, `scripts/writeup_figs.py`, `scripts/run05_table.py`, `reports/` |
+| Threshold cut-off from 0.3 to 0.7 | Runs 2 and 5 | `scripts/cutoff_sensitivity.py` -> `reports/cutoff_sensitivity.txt` |
+| Training curves under Fig. 2 (pool error / dMMSE) | Run 3 | `scripts/fig2_training_curves.py` -> `reports/figs/writeup/fig2_with_training_curves.png`, `reports/fig2_training_curves.txt` |
+| Table 1, Fig. 5 (threshold against four clocks) | Run 6 (120 runs, GPU) | `scripts/run06_mech.py` -> `reports/run06_table.md`, `reports/figs/run06/` |
+| Fig. 6 (width), Signum at Muon's step length | Run 7 (75 runs, GPU) | `scripts/run07_capacity.py` -> `reports/run07_table.md`, `reports/figs/run07/` |
+| Compute: FLOPs, time and memory per step | Runs 6 and 7 | `scripts/flops.py`, `scripts/measure_cost.py`, `scripts/cost_report.py` -> `reports/flops_table.md`, `reports/cost_table.md` |
+| Newton-Schulz iterations and singular values | none (arithmetic) | `scripts/ns_map.py` -> `reports/ns_map.txt` |
+| Sec. 5 ciphers, cipher threshold 77 -> 217 | Runs 8 and 8d | `scripts/run08_cipher.py` -> `reports/run08_table.md`, `reports/run08d_table.md`, `reports/figs/run08*/` |
+
+Not yet in the repository: the script that draws Fig. 4 (`fig_ablation`), a script that prints
+Table 2 (Runs 8b and 8c; the numbers are in `WRITEUP_MECHANISM.md`), and the effective-rank
+table quoted in Sec. 4 (seed 0, also in `WRITEUP_MECHANISM.md`).
+
 ## Code
 
 | File | What |
@@ -157,10 +177,13 @@ Runs 6 to 8.
 | `scripts/flops.py` | training FLOPs per step, and the threshold against cumulative compute across widths |
 | `scripts/run07_capacity.py` | Run 7: threshold against width, and Signum at Muon's step size |
 | `scripts/run08_cipher.py` | Run 8: cipher threshold, errors and training curves |
+| `scripts/cutoff_sensitivity.py` | the threshold and the paired Muon-AdamW gap at cut-offs 0.3 to 0.7 |
+| `scripts/fig2_training_curves.py` | new-task error / ridge and pool-task error / dMMSE over 300k steps (Run 3) |
+| `scripts/ns_map.py` | what 0 to 6 Newton-Schulz iterations do to each singular value |
 | `tasks/` | the exact arguments of every run, one per line |
 | `jobs/` | SGE job scripts (cluster-specific interpreter paths go in an uncommitted `jobs/site.env`) |
 
-Quick start (CPU, about a minute):
+Install with `pip install -r requirements.txt`. Quick start (CPU, about a minute):
 
 ```bash
 python train.py --opt muon --lr 0.02 --M 16 --steps 300 --n_layer 2 --n_embd 64 --device cpu --out results/demo
