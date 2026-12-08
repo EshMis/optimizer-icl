@@ -150,6 +150,7 @@ figure and table numbers follow the first submitted draft.
 | Compute: FLOPs, time and memory per step | Runs 6 and 7 | `scripts/flops.py`, `scripts/measure_cost.py`, `scripts/cost_report.py` -> `reports/flops_table.md`, `reports/cost_table.md` |
 | Newton-Schulz iterations and singular values | none (arithmetic) | `scripts/ns_map.py` -> `reports/ns_map.txt` |
 | Sec. 5 ciphers, cipher threshold 77 -> 217 | Runs 8 and 8d | `scripts/run08_cipher.py` -> `reports/run08_table.md`, `reports/run08d_table.md`, `reports/figs/run08*/` |
+| Sec. 6 (ViT), its figures and Appendix G | 48 ViT-S/16 runs (A100 GPUs) | `vit/`: write-up `vit/REPORT.md`, v2 notes `vit/V2_NOTES.md`, figures `python vit/make_figs.py`, code and tests in `vit/icl/` (`cd vit && python -m pytest icl/tests`) |
 
 Not yet in the repository: the script that draws Fig. 4 (`fig_ablation`), a script that prints
 Table 2 (Runs 8b and 8c; the numbers are in `WRITEUP_MECHANISM.md`), and the effective-rank
