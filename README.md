@@ -144,6 +144,7 @@ figure and table numbers follow the first submitted draft.
 | Sec. 4 headline, Figs 1 and 2, Appendix B | Runs 1 to 5 (779 runs, CPU) | `WRITEUP.md`, `scripts/writeup_figs.py`, `scripts/run05_table.py`, `reports/` |
 | Threshold cut-off from 0.3 to 0.7 | Runs 2 and 5 | `scripts/cutoff_sensitivity.py` -> `reports/cutoff_sensitivity.txt` |
 | Training curves under Fig. 2 (pool error / dMMSE) | Run 3 | `scripts/fig2_training_curves.py` -> `reports/figs/writeup/fig2_with_training_curves.png`, `reports/fig2_training_curves.txt` |
+| Speed or a different solution: clock shift, best new-task error, threshold at equal training loss | Run 3 | `scripts/speed_vs_path.py` -> `reports/speed_vs_path.txt` |
 | Table 1, Fig. 5 (threshold against four clocks) | Run 6 (120 runs, GPU) | `scripts/run06_mech.py` -> `reports/run06_table.md`, `reports/figs/run06/` |
 | Fig. 6 (width), Signum at Muon's step length | Run 7 (75 runs, GPU) | `scripts/run07_capacity.py` -> `reports/run07_table.md`, `reports/figs/run07/` |
 | Compute: FLOPs, time and memory per step | Runs 6 and 7 | `scripts/flops.py`, `scripts/measure_cost.py`, `scripts/cost_report.py` -> `reports/flops_table.md`, `reports/cost_table.md` |

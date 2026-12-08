@@ -1,0 +1,41 @@
+## 1. Clock shift: AdamW at step t against Muon at step t/k (steps 4k-300k)
+
+| observable | M | best k per seed | RMS gap, k=1 | RMS gap, best k |
+|---|---|---|---|---|
+| alpha_ood | 32 | 6.7 5.7 5.8 5.5 | 0.123 | 0.018 |
+| alpha_ood | 64 | 5.6 5.1 3.7 4.1 | 0.149 | 0.020 |
+| alpha_ood | 128 | 4.4 3.4 5.1 2.9 | 0.149 | 0.027 |
+| alpha_ood | 256 | 4.1 4.1 5.1 3.7 | 0.101 | 0.018 |
+| alpha_ood | 1024 | 3.8 3.9 5.2 3.9 | 0.055 | 0.015 |
+| new/ridge (log) | 32 | 5.3 5.3 5.9 5.4 | 0.300 | 0.069 |
+| new/ridge (log) | 64 | 6.3 3.5 4.5 3.3 | 0.398 | 0.156 |
+| new/ridge (log) | 128 | 5.4 4.7 5.8 4.5 | 0.552 | 0.123 |
+| new/ridge (log) | 256 | 4.8 4.4 5.0 3.9 | 0.463 | 0.105 |
+| new/ridge (log) | 1024 | 4.1 4.2 4.6 4.3 | 0.300 | 0.097 |
+| pool/dMMSE (log) | 32 | 4.2 3.8 4.1 4.5 | 0.260 | 0.071 |
+| pool/dMMSE (log) | 64 | 4.2 3.4 3.3 3.5 | 0.290 | 0.056 |
+| pool/dMMSE (log) | 128 | 3.4 3.4 3.7 3.5 | 0.313 | 0.073 |
+| pool/dMMSE (log) | 256 | 3.1 3.7 3.2 2.9 | 0.278 | 0.067 |
+| pool/dMMSE (log) | 1024 | 2.7 3.2 3.2 3.2 | 0.208 | 0.049 |
+
+## 2. Best new-task error reached (relative to ridge), paired by seed
+
+| M | AdamW best (per seed) | Muon best (per seed) | log2 Muon/AdamW per seed | seeds where Muon's best is worse |
+|---|---|---|---|---|
+| 32 | 4.59 4.29 4.11 5.37 | 4.92 4.36 4.64 5.14 | +0.10 +0.02 +0.18 -0.06 | 3/4 |
+| 64 | 2.01 2.20 2.56 2.98 | 2.67 2.50 2.64 2.90 | +0.41 +0.18 +0.04 -0.04 | 3/4 |
+| 128 | 1.55 1.50 1.51 1.53 | 1.78 1.49 1.69 1.71 | +0.20 -0.01 +0.16 +0.16 | 3/4 |
+| 256 | 1.22 1.27 1.21 1.19 | 1.37 1.35 1.29 1.26 | +0.17 +0.10 +0.09 +0.09 | 4/4 |
+| 1024 | 1.08 1.10 1.05 1.09 | 1.13 1.14 1.13 1.12 | +0.08 +0.05 +0.11 +0.04 | 4/4 |
+
+## 3. Threshold against training loss (mean over pool sizes), paired by seed
+
+Training loss here is the mean of the five pools' logged training loss at the same step, as in Fig. 5.
+Gap = log2 M*(Muon) - log2 M*(AdamW) at equal training loss, on the loss range both runs cover.
+
+| seed | loss range compared | gap at the high-loss end | middle | low-loss end |
+|---|---|---|---|---|
+| 0 | 2.616 to 2.011 | +0.32 | +0.13 | +0.40 |
+| 1 | 2.665 to 2.079 | +0.19 | +0.15 | +0.08 |
+| 2 | 2.498 to 2.009 | +0.19 | -0.11 | +0.37 |
+| 3 | 2.627 to 2.003 | +0.29 | -0.06 | -0.07 |
