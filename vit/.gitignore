@@ -1,0 +1,5 @@
+# The root .gitignore leaves out every results/ folder (the regression runs' metrics).
+# The ViT study keeps its analysis scripts and summary tables in icl/results/, so put that folder back.
+!/icl/results/
+__pycache__/
+*.pyc
