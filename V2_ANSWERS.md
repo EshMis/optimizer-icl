@@ -14,11 +14,10 @@ step and the final accuracy on repeated letters come from
 The Muon control learned to copy at step 1,128, the same as on the constant schedule (1,008 to
 1,155). The paper has a TODO with both versions of the sentence.
 
-**2. Newton-Schulz dose response (Run 6b): queued.** It starts on the same two A6000s when Run 8e
-finishes (`scripts/chain_run06b.sh`) and should finish by about 06:00 PT. There are 45 runs: 1, 3
-and 4 steps with `--fro_match`, pools 16 to 256, and 3 seeds. Then
-`python scripts/run06b_ns_dose.py results/run06_mech results/run06b_ns_dose reports/figs/run06b`
-gives the table and the curve for 0 to 5 steps.
+**2. Newton-Schulz dose response (optional): not run.** Dropped to keep the GPUs for task 1. The
+task files (`tasks/run06b_ns_dose_g*.txt`) and the analysis script (`scripts/run06b_ns_dose.py`)
+are committed in case we want it for a later version. Until then the paper keeps three points
+(0, 2 and 5 steps).
 
 **3. Fig. 5 numbers: `scripts/run06_clock_gaps.py` -> `reports/run06_clock_gaps.md`.**
 - *The interpolation bug is real.* The logged training loss (an EMA) ticks up in all 24
@@ -76,8 +75,8 @@ checkpoints. I can add checkpointing and retrain the three settings on the unlim
 
 1. **GPU-hours.** All runs were on NVIDIA RTX A6000. Wall-clock per GPU, with 3 to 6 runs sharing a
    GPU: Run 6, 16.1; Run 7, 27.1 (7a width 25.1, 7b Signum 2.0); Run 8, 5.6; Run 8b, 2.8; Run 8c,
-   2.5; Run 8d, 5.8. Total about 60 GPU-hours, from `SWEEP DONE` lines in `logs/sweep_*.log`. The
-   new runs are about 3.6 GPU-hours x 2 for Run 8e and about 8 for Run 6b; I'll send exact numbers.
+   2.5; Run 8d, 5.8. Total about 60 GPU-hours, from `SWEEP DONE` lines in `logs/sweep_*.log`. Run 8e
+   adds about 7 GPU-hours (two GPUs for about 3.6 hours); I'll send the exact figure when it finishes.
    (Run 8d is 3.8 times Run 8 because it has 60 runs, plus unlimited pools, at 4 per GPU.)
 2. **Precision.** Yes. Weights, activations and optimizer states are fp32, with TF32 turned off
    (`torch.backends.cuda.matmul.allow_tf32 = False` in both trainers). Newton-Schulz runs in

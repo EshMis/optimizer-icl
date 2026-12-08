@@ -159,9 +159,9 @@ figure and table numbers follow the first submitted draft.
 
 Runs added for the v2 review (task files in `tasks/`): Run 8e, AdamW 3e-4 and 1e-3 (3 seeds each)
 and Muon 0.005 (1 seed) on the cipher task with a 1,000-step warm-up and cosine decay to zero over
-150,000 steps (`train_cipher.py --schedule cosine`); Run 6b, Muon with 1, 3 and 4 Newton-Schulz
-steps at the norm of an orthogonal update (`--fro_match`), pools 16 to 256, 3 seeds, on the same
-GPU type as Run 6 (RTX A6000), started by `scripts/chain_run06b.sh` when Run 8e finishes.
+150,000 steps (`train_cipher.py --schedule cosine`). Task files for an optional Newton-Schulz
+dose response (Run 6b: 1, 3 and 4 steps, norm-matched) and its analysis script
+(`scripts/run06b_ns_dose.py`) are included but were not run.
 
 ## Code
 
