@@ -43,6 +43,19 @@ def dfro(row, which=None):
     return float(np.sqrt(np.sum(v)))
 
 
+def monotone_clock(xs, ys, decreasing):
+    """Make a clock usable by np.interp, which needs increasing x and gives wrong values without a
+    warning otherwise. Steps and path length only grow, but distance from initialisation can shrink
+    and the logged training loss (a noisy EMA) ticks up in every Run 6 series. We use the running
+    extreme (furthest the clock has got so far: running max, or running min of the loss) and keep
+    the first evaluation at each new extreme. Returns x increasing and y to match."""
+    xs, ys = np.asarray(xs, float), np.asarray(ys, float)
+    run = np.minimum.accumulate(xs) if decreasing else np.maximum.accumulate(xs)
+    keep = np.r_[True, (run[1:] < run[:-1]) if decreasing else (run[1:] > run[:-1])]
+    xm, ym = run[keep], ys[keep]
+    return (xm[::-1], ym[::-1]) if decreasing else (xm, ym)
+
+
 def main():
     res, figs = sys.argv[1], sys.argv[2]
     os.makedirs(figs, exist_ok=True)
@@ -125,8 +138,9 @@ def main():
                     if np.isfinite(y) and np.isfinite(x):
                         xs.append(x)
                         ys.append(y)
-                xs_all.append(np.array(xs))
-                ys_all.append(np.array(ys))
+                xm, ym = monotone_clock(xs, ys, decreasing=(cname == "training loss"))
+                xs_all.append(xm)
+                ys_all.append(ym)
             if not xs_all:
                 continue
             # average over seeds on a common grid in log x
@@ -135,7 +149,7 @@ def main():
             if not (hi > lo > 0):
                 continue
             grid = np.geomspace(lo, hi, 60)
-            Y = np.array([np.interp(grid, a if cname != "training loss" else a[::-1], b if cname != "training loss" else b[::-1]) for a, b in zip(xs_all, ys_all)])
+            Y = np.array([np.interp(grid, a, b) for a, b in zip(xs_all, ys_all)])
             ax.plot(grid, Y.mean(0), color=COLS[s], lw=1.6, label=LABEL[s])
         ax.set_xscale("log")
         ax.set_xlabel(cname)

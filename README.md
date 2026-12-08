@@ -18,9 +18,10 @@ letter-substitution ciphers.
   to 80 distinct tasks before in-context learning wins, against 23 to 49 for AdamW depending on
   its learning rate (6 of 6 seeds in every pairing of learning rates that train stably).
 - On a step axis, AdamW reaches each threshold about 4 times later than Muon, and in-context
-  learning eventually fades for both. The follow-up shows this is not only a matter of speed:
-  no measure of training progress (distance travelled, distance from initialisation, training
-  loss) brings the two optimizers onto one curve.
+  learning eventually fades for both. Slowing Muon's curves down 3 to 7 times lays them on AdamW's
+  (`reports/speed_vs_path.txt`), and at equal training loss the threshold gap mostly
+  disappears (`reports/run06_clock_gaps.md`): the gap is mainly in how fast each optimizer
+  memorises.
 - Both parts of Muon's update, the equal step sizes and the orthogonalisation, contribute.
 - With 2,048 or more tasks the two are indistinguishable after 30,000 steps.
 - Muon's highest learning rate, 0.02, does not train stably on the smallest pools. By the rule
@@ -47,11 +48,11 @@ letter-substitution ciphers.
   orthogonalisation while keeping its step size, leaves the threshold at AdamW's.
 - **Full orthogonalisation is the cause.** Two Newton-Schulz iterations barely move the
   threshold; five reproduce Muon. Signum, which equalises individual entries rather than
-  singular directions, recovers about a quarter of the gap.
+  singular directions, recovers about a third of the gap.
 - **The MLP does the memorising.** Muon on the MLP alone gives most of the effect; Muon on
   attention alone gives none.
 - **The gap is a constant factor of about 2 at every width** from 64 to 512 (0.4M to 25M
-  parameters). Both thresholds grow with width at the same rate, roughly width^0.44.
+  parameters). Both thresholds grow with width at about the same rate (width^0.45 for AdamW, width^0.43 for Muon).
 - **Counting training compute (FLOPs) rather than steps,** Muon still memorises 2.5x to 6x
   sooner at every width. Its head start in learning in-context regression shrinks with width
   and is gone at width 512, so at that size its compute advantage goes entirely to
@@ -145,16 +146,22 @@ figure and table numbers follow the first submitted draft.
 | Threshold cut-off from 0.3 to 0.7 | Runs 2 and 5 | `scripts/cutoff_sensitivity.py` -> `reports/cutoff_sensitivity.txt` |
 | Training curves under Fig. 2 (pool error / dMMSE) | Run 3 | `scripts/fig2_training_curves.py` -> `reports/figs/writeup/fig2_with_training_curves.png`, `reports/fig2_training_curves.txt` |
 | Speed or a different solution: clock shift, best new-task error, threshold at equal training loss | Run 3 | `scripts/speed_vs_path.py` -> `reports/speed_vs_path.txt` |
-| Table 1, Fig. 5 (threshold against four clocks) | Run 6 (120 runs, GPU) | `scripts/run06_mech.py` -> `reports/run06_table.md`, `reports/figs/run06/` |
+| Table 1 and Fig. 4 (`fig_ablation`), from the same runs, Signum included | Runs 6 and 7b | `scripts/paper_fig_ablation.py results/run06_mech results/run07b_signum reports/figs/fig_ablation.png > reports/table1_ablation.md` |
+| Fig. 5 (threshold against four clocks) | Run 6 (120 runs, GPU) | `scripts/run06_mech.py` -> `reports/run06_table.md`, `reports/figs/run06/` (the loss and distance clocks are made monotone before interpolation) |
+| Fig. 5 numbers: per-seed gap between the Muon-like and AdamW-like groups at matched step, path length, distance and training loss | Run 6 | `scripts/run06_clock_gaps.py results/run06_mech reports/run06_clock_gaps.md` |
+| Effective rank of the weight change against alpha (all seeds, pools, settings), MLP update spectra at 64 tasks | Runs 6 and 7b | `scripts/run06_effrank.py results/run06_mech results/run07b_signum reports/figs/run06_effrank` -> `effrank_table.md`, `effrank_vs_alpha.png`, `mlp_update_spectra.png` |
 | Fig. 6 (width), Signum at Muon's step length | Run 7 (75 runs, GPU) | `scripts/run07_capacity.py` -> `reports/run07_table.md`, `reports/figs/run07/` |
 | Compute: FLOPs, time and memory per step | Runs 6 and 7 | `scripts/flops.py`, `scripts/measure_cost.py`, `scripts/cost_report.py` -> `reports/flops_table.md`, `reports/cost_table.md` |
 | Newton-Schulz iterations and singular values | none (arithmetic) | `scripts/ns_map.py` -> `reports/ns_map.txt` |
+| Table 2 (cipher, unlimited pool: who learns to copy), with the cosine-schedule runs | Runs 8b, 8c, 8e | `scripts/run08bc_table.py results/run08b_calib results/run08c_easy results/run08e_cosine > reports/run08bc_table.md` |
 | Sec. 5 ciphers, cipher threshold 77 -> 217 | Runs 8 and 8d | `scripts/run08_cipher.py` -> `reports/run08_table.md`, `reports/run08d_table.md`, `reports/figs/run08*/` |
 | Sec. 6 (ViT), its figures and Appendix G | 48 ViT-S/16 runs (A100 GPUs) | `vit/`: write-up `vit/REPORT.md`, v2 notes `vit/V2_NOTES.md`, figures `python vit/make_figs.py`, code and tests in `vit/icl/` (`cd vit && python -m pytest icl/tests`) |
 
-Not yet in the repository: the script that draws Fig. 4 (`fig_ablation`), a script that prints
-Table 2 (Runs 8b and 8c; the numbers are in `WRITEUP_MECHANISM.md`), and the effective-rank
-table quoted in Sec. 4 (seed 0, also in `WRITEUP_MECHANISM.md`).
+Runs added for the v2 review (task files in `tasks/`): Run 8e, AdamW 3e-4 and 1e-3 (3 seeds each)
+and Muon 0.005 (1 seed) on the cipher task with a 1,000-step warm-up and cosine decay to zero over
+150,000 steps (`train_cipher.py --schedule cosine`); Run 6b, Muon with 1, 3 and 4 Newton-Schulz
+steps at the norm of an orthogonal update (`--fro_match`), pools 16 to 256, 3 seeds, on the same
+GPU type as Run 6 (RTX A6000), started by `scripts/chain_run06b.sh` when Run 8e finishes.
 
 ## Code
 
@@ -201,7 +208,8 @@ and `--eval_pct`. The cipher task:
 python train_cipher.py --opt muon --lr 0.005 --aux_lr 3e-4 --M 256 --steps 15000 --out results/cipher_demo
 ```
 
-Runs 6 to 8 were trained on RTX A6000 GPUs, five or six runs sharing a GPU, in 32-bit floats.
+Runs 6 to 8 were trained on RTX A6000 GPUs, three to six runs sharing a GPU, with 32-bit weights,
+activations and optimizer states; Muon's Newton-Schulz iteration runs in bfloat16 on GPU, as in the reference implementation.
 
 The per-run metrics are several hundred megabytes and are not in the repository. The tables
 and figures under `reports/` were generated from them.

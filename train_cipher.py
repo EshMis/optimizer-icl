@@ -30,7 +30,19 @@ def run_id(c):
     tag += f"_L{c['n_layer']}D{c['n_embd']}H{c['n_head']}_V{c['V']}K{c['K']}_T{c['steps']}_B{c['batch']}"
     if c["route"] != "all":
         tag += f"_route{c['route']}"
+    if c.get("schedule", "const") != "const":
+        tag += f"_{c['schedule']}"
     return tag + (f"_{c['tag']}" if c["tag"] else "")
+
+
+def lr_mult(step, c):
+    """Linear warm-up, then constant or cosine decay to zero at step c["steps"]."""
+    if step < c["warmup"]:
+        return (step + 1) / c["warmup"]
+    if c.get("schedule", "const") == "cosine":
+        frac = (step - c["warmup"]) / max(1, c["steps"] - c["warmup"])
+        return 0.5 * (1 + math.cos(math.pi * min(1.0, frac)))
+    return 1.0
 
 
 def split_stats(logp, target, seen, prefix):
@@ -102,6 +114,8 @@ def main():
     ap.add_argument("--steps", type=int, default=15_000)
     ap.add_argument("--batch", type=int, default=256)
     ap.add_argument("--warmup", type=int, default=1000)
+    ap.add_argument("--schedule", default="const", choices=["const", "cosine"],
+                    help="after warm-up: constant, or cosine decay to zero at the last step")
     ap.add_argument("--route", default="all", choices=["all", "attn", "mlp"])
     ap.add_argument("--eval_pct", type=float, default=2.0)
     ap.add_argument("--n_eval_log", type=int, default=60)
@@ -140,7 +154,7 @@ def main():
             mf.flush()
         if step == T:
             break
-        opt.set_lr_mult((step + 1) / c["warmup"] if step < c["warmup"] else 1.0)
+        opt.set_lr_mult(lr_mult(step, c))
         plain, code, _ = sample(c["batch"], c["K"], c["V"], pool_dev, gen, dev)
         logits = model(plain, code)
         loss = F.cross_entropy(logits.reshape(-1, c["V"]), code.reshape(-1))

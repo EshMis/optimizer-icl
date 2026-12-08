@@ -8,10 +8,14 @@ under `scripts/` from saved metrics; see [Where each number comes from](#where-e
 
 ## The short version
 
-- **It is not a clock effect.** Giving AdamW's update Muon's step length moves the
-  threshold by a quarter of the gap. Re-plotting the threshold against distance travelled in
-  weight space, distance from initialisation, or training loss never brings the optimizers
-  together. Muon changes what is learned, not only how fast.
+- **It is not a step-size effect; it is a speed effect.** Giving AdamW's update Muon's step
+  length moves the threshold by a fifth of the gap. Against training steps the settings that
+  memorise like Muon and those that behave like AdamW are fully apart; against training loss
+  the gap shrinks to 0.09 to 0.17 doublings and the groups overlap
+  (`reports/run06_clock_gaps.md`), and Run 3 shows AdamW reaching Muon's curves 3 to 7 times
+  later (`reports/speed_vs_path.txt`). (v2 revision: the first version said no clock brings the
+  optimizers together and that Muon changes what is learned; the per-seed numbers do not
+  support that.)
 - **The cause is orthogonalisation, applied fully.** Muon with its orthogonalisation
   switched off (same momentum, same step length) sits exactly on AdamW. Two Newton-Schulz
   iterations, which only partly flatten the update spectrum, barely move the threshold.
@@ -24,7 +28,7 @@ under `scripts/` from saved metrics; see [Where each number comes from](#where-e
   25M parameters). Both thresholds grow with width at the same rate, so Muon does not scale
   differently, it uses a fixed larger share of the same capacity.
 - **Signum sits between AdamW and Muon even at matched step length**, which reconciles the
-  original Signum result: equalising entries recovers a quarter of the gap, equalising singular
+  original Signum result: equalising entries recovers a third of the gap, equalising singular
   directions recovers all of it.
 - **Counting training compute (FLOPs) instead of steps,** Muon still memorises 2.5x to 6x
   sooner at every width, but its head start in learning the in-context algorithm shrinks with
@@ -185,7 +189,7 @@ per width this is a measurement of the trend, not a precise exponent.
 
 This reconciles WRITEUP.md, which found Signum between AdamW and Muon, with Run 6, which found
 normalised momentum on AdamW. At the same step length, rescaling the whole matrix does
-nothing, equalising the size of every entry (sign) recovers about a quarter of the gap (0.31
+nothing, equalising the size of every entry (sign) recovers about a third of the gap (0.31 of 0.95
 doublings, 3 of 3 seeds above both AdamW and normalised momentum), and equalising every
 singular direction (orthogonalisation) recovers all of it.
 
@@ -446,4 +450,5 @@ makes the in-context algorithm learnable at all; Muon on the MLP makes memorisat
 Run definitions are in `tasks/run06_mech_g*.txt`, `tasks/run07a_width.txt`,
 `tasks/run07b_signum_fm.txt` and `tasks/run08_cipher.txt`. New `train.py` flags: `--ns_steps`,
 `--fro_match`, `--route {all,attn,mlp}`, `--eval_pct`, and `--opt adamw_fn`. Runs were on
-RTX A6000 GPUs, five or six runs sharing a GPU, 32-bit floats.
+RTX A6000 GPUs, three to six runs sharing a GPU; 32-bit floats for weights, activations and
+optimizer states, with Muon's Newton-Schulz iteration in bfloat16 as in the reference implementation.
