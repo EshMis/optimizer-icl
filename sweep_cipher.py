@@ -2,7 +2,7 @@
 
 A run whose done.json exists is skipped by train.py, so a resubmitted sweep resumes.
 Each run's stdout/stderr goes to <logdir>/<line number>.log.
-usage: python sweep.py tasks/run01.txt --parallel 8 --out results --logdir logs/run01
+usage: python sweep_cipher.py tasks/run08_cipher.txt --parallel 8 --out results --logdir logs/run08
 """
 import argparse
 import os

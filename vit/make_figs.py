@@ -1,4 +1,4 @@
-"""Figures and the numbers table of the ViT study (Section 6 and Appendix G of the report).
+"""Figures and the numbers table of the ViT study (Section 6 and Appendix J of the report; figure labels below are REPORT.md's).
 
 usage: python vit/make_figs.py [OUT_DIR]          (default OUT_DIR: vit/figs, next to this file)
 
@@ -79,7 +79,7 @@ def save(fig, out, name):
 
 def fig_read_points(D, out):
     """Never-seen classes at the end of training, seed by seed, at the two read points and in the model built
-    without the last hidden layer. Report: Figure 5."""
+    without the last hidden layer. REPORT.md: Figure 5."""
     sc = D["score"]
     fig, axes = plt.subplots(1, 2, figsize=(TEXTW, 3.0), sharey=True)
     for ax, (r, title) in zip(axes, (("p", "Plain reading"), ("w", "Equalized reading (whitened)"))):
@@ -112,7 +112,7 @@ def fig_read_points(D, out):
 
 
 def fig_training(D, out):
-    """The same test at the 17 checkpoints, with the state of the last hidden layer. Report: Figure 6."""
+    """The same test at the 17 checkpoints, with the state of the last hidden layer. REPORT.md: Figure 6 (the final report's Figure 5)."""
     al, x = D["along"], tx(D["pct"])
     keys = (("adamw", "adamw"), ("muon", "muon3"), ("sgd", "sgd"))
     fig, axes = plt.subplots(1, 3, figsize=(TEXTW, 2.35))

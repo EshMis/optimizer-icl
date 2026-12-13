@@ -1,6 +1,7 @@
 # ViT study: does the optimizer change few-shot learning of never-seen classes?
 
-This folder is the report's vision-transformer part (Section 6 and Appendix G): the write-up
+This folder is the report's vision-transformer part (Section 6 and Appendix J of the final report; figure, table and
+appendix labels in this folder are those of REPORT.md, and `vit_training` is the final report's Figure 5): the write-up
 ([REPORT.md](REPORT.md)), the figures, the script that draws them, the numbers they are drawn from, and the code
 that trained and tested the models (`icl/`, with its tests). The regression and cipher experiments are in the
 rest of the repository.

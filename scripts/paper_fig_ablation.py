@@ -1,4 +1,4 @@
-"""Paper Fig. 4 (fig_ablation) and Table 1 (thresholds of the ablations), from the same runs.
+"""Paper Fig. 7 (fig_ablation) and Table 1 (thresholds of the ablations), from the same runs.
 
 Runs: Run 6 (results/run06_mech, eight settings) and Run 7b (results/run07b_signum, Signum at
 Muon's step size), pools 16 to 256, three paired seeds, 30,000 steps. The figure shows alpha on

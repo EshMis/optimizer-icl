@@ -1,7 +1,7 @@
 # Report: few-shot learning of never-seen classes in a vision transformer
 
-This is the vision-transformer part (Section 6 and Appendix G) of the course report "How Does the Optimizer
-Shape In-Context Learning? Muon vs AdamW". Section, figure and table numbers are those of the full report. Its
+This is the vision-transformer study behind Section 6 and Appendix J of the course report "How Optimizers Shape
+In-Context Learning". Its own section, figure and table numbers predate the final report, whose numbers are authoritative. Its
 first part, in-context regression and ciphers in small sequence models, is in the rest of this repository. Every
 number below is in [numbers.md](numbers.md), `data/vit_page_data.json`,
 [icl/results/robust/robust.md](icl/results/robust/robust.md) (the statistics, seed by seed) or

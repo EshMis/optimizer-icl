@@ -4,7 +4,7 @@ Branch `v2-fixes`, off `main` at `f94d53c`. Reviewer numbers follow your note.
 
 ## Tasks
 
-**1. AdamW on the cipher task with cosine decay (Run 8e): running, results expected about 02:00 PT Monday.**
+**1. AdamW on the cipher task with cosine decay (Run 8e): finished. One of six AdamW runs learned to copy (step 10,500); the Muon control did at step 1,128 (Section 5 of the report).**
 `train_cipher.py --schedule cosine` (1,000-step linear warm-up, then cosine to zero at the last
 step; the run name gets a `_cosine` suffix, so earlier runs are unaffected). Unlimited pool, 16
 letters, 150,000 steps: AdamW 3e-4 and 1e-3 with seeds 0 to 2, and Muon 0.005 seed 0. Task files

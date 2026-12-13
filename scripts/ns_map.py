@@ -4,7 +4,7 @@ NS_k scales its input to unit Frobenius norm, so every singular value starts in 
 iteration maps s -> a s + b s^3 + c s^5. The table shows where small and large values end up after
 k iterations, and for each k the smallest starting value s0 such that every s >= s0 ends at 0.5 or
 more. No output ever exceeds 1.2024, the peak of one iteration (at s = 0.5545), and values between
-0.68 and 1.2 stay in that range. Added 2026-12-06 for the v2 review (Appendix E).
+0.68 and 1.2 stay in that range. Added 2026-12-06 for the v2 review (Appendix G of the final report).
 Corrected 2026-12-08: the first version asked for every s >= s0 to end inside [0.5, 1.2]. The
 iteration's peak, 1.2024, sits just above that upper edge, so the cut-offs it printed (0.175 after
 two iterations, 0.0043 after five) measured where the peak pokes past 1.2, not where small
