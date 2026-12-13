@@ -112,54 +112,61 @@ def main():
               "weight path length (attn + mlp)": lambda row: row["path_attn"] + row["path_mlp"],
               "distance from init ||W-W0||_F": lambda row: dfro(row),
               "training loss": lambda row: row["train_loss"] if row["train_loss"] is not None else np.nan}
-    fig, axes = plt.subplots(1, 4, figsize=(19, 4.2))
-    for ax, (cname, cf) in zip(axes, clocks.items()):
-        for s in ORDER:
-            if s not in by:
-                continue
-            d = by[s]
-            seeds = sorted({k[0] for k in d})
-            xs_all, ys_all = [], []
-            for sd in seeds:
-                ms = sorted(M for (q, M) in d if q == sd)
-                if len(ms) < 2:
+    # One row of four panels for the repo; the paper (Fig. 3) uses the same panels in a 2x2 grid, untitled.
+    layouts = {"threshold_vs_clocks.png": (1, 4, (19, 4.2), True),
+               "threshold_vs_clocks_2rows.png": (2, 2, (9.5, 7.8), False)}
+    for fname, (nrows, ncols, size, titled) in layouts.items():
+        fig, axes = plt.subplots(nrows, ncols, figsize=size)
+        axes = axes.ravel()
+        for ax, (cname, cf) in zip(axes, clocks.items()):
+            for s in ORDER:
+                if s not in by:
                     continue
-                steps = [row["step"] for row in d[(sd, ms[0])]["rows"]]
-                xs, ys = [], []
-                for i, st in enumerate(steps):
-                    if st < 300:
+                d = by[s]
+                seeds = sorted({k[0] for k in d})
+                xs_all, ys_all = [], []
+                for sd in seeds:
+                    ms = sorted(M for (q, M) in d if q == sd)
+                    if len(ms) < 2:
                         continue
-                    try:
-                        al = [d[(sd, M)]["rows"][i]["alpha_ood"] for M in ms]
-                        x = np.mean([cf(d[(sd, M)]["rows"][i]) for M in ms])
-                    except (IndexError, KeyError):
-                        continue
-                    y = threshold_log2M(ms, al)
-                    if np.isfinite(y) and np.isfinite(x):
-                        xs.append(x)
-                        ys.append(y)
-                xm, ym = monotone_clock(xs, ys, decreasing=(cname == "training loss"))
-                xs_all.append(xm)
-                ys_all.append(ym)
-            if not xs_all:
-                continue
-            # average over seeds on a common grid in log x
-            lo = max(a.min() for a in xs_all if len(a))
-            hi = min(a.max() for a in xs_all if len(a))
-            if not (hi > lo > 0):
-                continue
-            grid = np.geomspace(lo, hi, 60)
-            Y = np.array([np.interp(grid, a, b) for a, b in zip(xs_all, ys_all)])
-            ax.plot(grid, Y.mean(0), color=COLS[s], lw=1.6, label=LABEL[s])
-        ax.set_xscale("log")
-        ax.set_xlabel(cname)
-        ax.set_ylabel("log2 M* (pool size where alpha = 0.5)")
-        ax.grid(alpha=0.3)
-    axes[-1].invert_xaxis()
-    axes[0].legend(fontsize=7)
-    fig.suptitle("Threshold over training against four clocks (mean of seeds). The clock that collapses the curves explains the gap.")
-    fig.tight_layout()
-    fig.savefig(os.path.join(figs, "threshold_vs_clocks.png"), dpi=130)
+                    steps = [row["step"] for row in d[(sd, ms[0])]["rows"]]
+                    xs, ys = [], []
+                    for i, st in enumerate(steps):
+                        if st < 300:
+                            continue
+                        try:
+                            al = [d[(sd, M)]["rows"][i]["alpha_ood"] for M in ms]
+                            x = np.mean([cf(d[(sd, M)]["rows"][i]) for M in ms])
+                        except (IndexError, KeyError):
+                            continue
+                        y = threshold_log2M(ms, al)
+                        if np.isfinite(y) and np.isfinite(x):
+                            xs.append(x)
+                            ys.append(y)
+                    xm, ym = monotone_clock(xs, ys, decreasing=(cname == "training loss"))
+                    xs_all.append(xm)
+                    ys_all.append(ym)
+                if not xs_all:
+                    continue
+                # average over seeds on a common grid in log x
+                lo = max(a.min() for a in xs_all if len(a))
+                hi = min(a.max() for a in xs_all if len(a))
+                if not (hi > lo > 0):
+                    continue
+                grid = np.geomspace(lo, hi, 60)
+                Y = np.array([np.interp(grid, a, b) for a, b in zip(xs_all, ys_all)])
+                ax.plot(grid, Y.mean(0), color=COLS[s], lw=1.6, label=LABEL[s])
+            ax.set_xscale("log")
+            ax.set_xlabel(cname)
+            ax.set_ylabel("log2 M* (pool size where alpha = 0.5)")
+            ax.grid(alpha=0.3)
+        axes[-1].invert_xaxis()
+        axes[0].legend(fontsize=7)
+        if titled:
+            fig.suptitle("Threshold over training against four clocks (mean of seeds). The clock that collapses the curves explains the gap.")
+        fig.tight_layout()
+        fig.savefig(os.path.join(figs, fname), dpi=130)
+        plt.close(fig)
 
     # new-task error over training at M=128, all settings
     fig, axes = plt.subplots(1, 3, figsize=(15, 4))

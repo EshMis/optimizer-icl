@@ -240,8 +240,8 @@ def claims():
 
     # ---------- README.md ----------
     R = "README.md"
-    add(R, "threshold ranges", r"it needs (\d+) to (\d+) distinct tasks before in-context learning wins, against (\d+) to (\d+) for AdamW", [m_lo, m_hi, a_lo, a_hi])
-    add(R, "clock factor", r"AdamW reaches each threshold about (\d) times later than Muon", [str(near)])
+    add(R, "threshold ranges", r"Across AdamW's four stable learning rates \((\d+) to (\d+) tasks\) and Muon's three \((\d+) to (\d+)\)", [a_lo, a_hi, m_lo, m_hi])
+    add(R, "clock factor", r"stretching its\s+training curves by a factor of about (\d) \(", [str(near)])
     return c
 
 

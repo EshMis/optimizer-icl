@@ -7,7 +7,7 @@ Three readings, all from logged evaluations (no training):
 2. Best new-task error: the lowest new-task error each run reaches. No change of clock moves a
    minimum, so a paired difference here is not a speed effect.
 3. Threshold at matched training loss (reviewer 7's request): log2 M* against the training loss
-   averaged over pool sizes, as in Fig. 5, with the paired gap per seed on the common loss range.
+   averaged over pool sizes, as in the paper's Fig. 3, with the paired gap per seed on the common loss range.
 Added 2026-12-07 for the v2 review.
 usage: python scripts/speed_vs_path.py results/run03_long > reports/speed_vs_path.txt
 """
@@ -89,7 +89,7 @@ def thr(Ms, al, c=0.5):
 
 
 print("\n## 3. Threshold against training loss (mean over pool sizes), paired by seed\n")
-print("Training loss here is the mean of the five pools' logged training loss at the same step, as in Fig. 5.")
+print("Training loss here is the mean of the five pools' logged training loss at the same step, as in the paper's Fig. 3.")
 print("Gap = log2 M*(Muon) - log2 M*(AdamW) at equal training loss, on the loss range both runs cover.\n")
 print("| seed | loss range compared | gap at the high-loss end | middle | low-loss end |")
 print("|---|---|---|---|---|")

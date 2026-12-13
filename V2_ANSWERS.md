@@ -12,7 +12,7 @@ are `tasks/run08e_cosine_g{3,6}.txt`, and the results go to `results/run08e_cosi
 step and the final accuracy on repeated letters come from
 `python scripts/run08bc_table.py results/run08b_calib results/run08c_easy results/run08e_cosine`.
 The Muon control learned to copy at step 1,128, the same as on the constant schedule (1,008 to
-1,155). The paper has a TODO with both versions of the sentence.
+1,155). The final report states the result in Section 5.
 
 **2. Newton-Schulz dose response (optional): not run.** Dropped to keep the GPUs for task 1. The
 task files (`tasks/run06b_ns_dose_g*.txt`) and the analysis script (`scripts/run06b_ns_dose.py`)

@@ -1,38 +1,40 @@
-# How does the optimizer shape in-context learning? Muon vs AdamW
+# How Optimizers Shape In-Context Learning
 
-A CS182 project. We train small transformers on in-context linear regression with Muon or
-AdamW and measure how the optimizer changes three things: whether in-context learning (ICL)
-appears, when it appears and fades, and how many in-context examples the model needs. The
-main lever is task diversity, the number M of distinct regression tasks seen in training.
-Below a threshold the model memorises the task pool; above it, it learns to do regression
-from the prompt (Raventós et al. 2023). We ask whether Muon moves that threshold, and why.
-A follow-up (Runs 6 to 8) isolates the cause and adds a second task, in-context
-letter-substitution ciphers.
+Code, run arguments and generated results for our final report in CS 182/282A (Deep Neural
+Networks, UC Berkeley, Fall 2026), by Luke Wang, Akshaj Gupta, Carolyn Zhuang and Eshaan Mistry.
+
+A transformer trained on a small pool of regression tasks memorises the pool. Only once the pool
+is larger than a task-diversity threshold M* does it learn from the prompt instead (in-context
+learning, ICL; Raventós et al. 2023). Prior work ties M* to how fast the memorising and in-context
+solutions are learned, which the optimizer controls, yet M* had only been measured with AdamW.
+We compare AdamW with Muon, which orthogonalises each weight update, in three settings:
+
+1. in-context linear regression (Runs 1 to 7, this directory);
+2. in-context letter-substitution ciphers (Run 8, this directory);
+3. a ViT-S/16 whose frozen features are tested on classes it never saw ([`vit/`](vit/README.md)).
 
 ## What we found
 
 ![alpha and new-task error against pool size, AdamW and Muon](reports/figs/writeup/fig1_pool_size.png)
 
-- With a new task in every prompt, the two optimizers end up equally good.
-- With a limited pool of tasks, Muon memorises the pool sooner. After 30,000 steps it needs 77
-  to 80 distinct tasks before in-context learning wins, against 23 to 49 for AdamW depending on
-  its learning rate (6 of 6 seeds in every pairing of learning rates that train stably).
-- On a step axis, AdamW reaches each threshold about 4 times later than Muon, and in-context
-  learning eventually fades for both. Slowing Muon's curves down 3 to 7 times lays them on AdamW's
-  (`reports/speed_vs_path.txt`), and at equal training loss the threshold gap mostly
-  disappears (`reports/run06_clock_gaps.md`): the gap is mainly in how fast each optimizer
-  memorises.
-- Both parts of Muon's update, the equal step sizes and the orthogonalisation, contribute.
-- With 2,048 or more tasks the two are indistinguishable after 30,000 steps.
-- Muon's highest learning rate, 0.02, does not train stably on the smallest pools. By the rule
-  we fixed in advance it still counts, and the gap fails there. `WRITEUP.md` section 5 gives
-  both readings.
+- At a fixed budget of 30,000 steps, Muon needs about twice the task diversity. AdamW (3e-4)
+  switches from memorising to ICL at about 41 tasks and Muon (0.005) at about 80. Across AdamW's
+  four stable learning rates (23 to 49 tasks) and Muon's three (77 to 80), Muon is higher in
+  every pairing, by 0.65 to 1.78 doublings, in 6 of 6 seeds.
+- The gap is mostly speed. Muon memorises about four times faster in steps: stretching its
+  training curves by a factor of about 4 (2.9 to 6.7) lays them on AdamW's, and against training
+  loss the threshold gap nearly vanishes. In runs ten times longer both thresholds keep rising,
+  ICL fades for both, and AdamW catches up.
+- With 2,048 or more tasks the two optimizers end within 3% of each other.
+- Muon's highest learning rate, 0.02, passes the stability rule we fixed in advance but does not
+  fit the smallest pools. Counted literally, it holds the gap in 3 to 5 of 6 seeds depending on
+  the AdamW rate (`reports/run05_robustness.md`).
 
-### Why Muon memorises more (follow-up, Runs 6 and 7)
+### Why Muon memorises faster (Runs 6 and 7)
 
 ![threshold over training against four clocks](reports/figs/run06/threshold_vs_clocks.png)
 
-| Setting (changes only how the block matrices are updated) | Threshold M* (tasks) |
+| Setting (changes only how the attention and MLP matrices are updated) | Threshold M* (tasks) |
 |---|---|
 | AdamW 3e-4 | 41 |
 | Adam's update direction at Muon's step size | 48 |
@@ -44,21 +46,89 @@ letter-substitution ciphers.
 | Muon on attention matrices only | 36 |
 | Muon on MLP matrices only | 71 |
 
-- **Step size is not the cause.** Giving AdamW Muon's step size, or taking away Muon's
-  orthogonalisation while keeping its step size, leaves the threshold at AdamW's.
-- **Full orthogonalisation is the cause.** Two Newton-Schulz iterations barely move the
-  threshold; five reproduce Muon. Signum, which equalises individual entries rather than
-  singular directions, recovers about a third of the gap.
-- **The MLP does the memorising.** Muon on the MLP alone gives most of the effect; Muon on
-  attention alone gives none.
-- **The gap is a constant factor of about 2 at every width** from 64 to 512 (0.4M to 25M
-  parameters). Both thresholds grow with width at about the same rate (width^0.45 for AdamW, width^0.43 for Muon).
-- **Counting training compute (FLOPs) rather than steps,** Muon still memorises 2.5x to 6x
-  sooner at every width. Its head start in learning in-context regression shrinks with width
-  and is gone at width 512, so at that size its compute advantage goes entirely to
-  memorisation (`scripts/flops.py`).
-- Three seeds per setting in Run 6 and two per width in Run 7; every comparison above has the
-  same sign in every seed.
+- **Step length explains at most about a fifth of the gap.** At Muon's step size, Adam's
+  direction raises M* by 0.21 doublings and Muon without orthogonalisation by -0.03, against
+  0.89 for five Newton-Schulz steps.
+- **The threshold rises only with near-full orthogonalisation.** Two Newton-Schulz steps give
+  +0.12 doublings and five give +0.89. Signum, which equalises entries rather than singular
+  directions, recovers about a third of the gap.
+- **The effect comes from the MLP.** Muon on the MLP alone gives +0.78 doublings. Muon on
+  attention alone lowers M* by 0.22.
+- **The gap holds at every width** from 64 to 512 (0.4M to 25M parameters). Both thresholds grow
+  as about width^0.44 and Muon's stays 1.75 to 2.0 times AdamW's. Counting training FLOPs rather
+  than steps, Muon reaches thresholds of 32 to 64 tasks 2.2 to 6 times sooner (`scripts/flops.py`).
+- Three seeds per setting in Run 6 and two or three per width in Run 7. Every between-group
+  difference above has the same sign in every seed.
+
+
+### A second task: in-context ciphers (Run 8)
+
+A hidden permutation of a 16-letter alphabet; the prompt shows 24 (plain, coded) letter pairs
+and the model predicts each coded letter. Repeated letters can be copied from the prompt; new
+letters can only be guessed among unused codes. Exact Bayes-optimal decoder and memoriser
+play the roles of ridge and dMMSE.
+
+- Learning the task needs attention to find the earlier copy of a letter, and training first
+  sits on a plateau. **With Muon on attention, every run learns to copy within about 1,200
+  steps**: full Muon at steps 1,008 to 1,155, Muon on attention alone at 600 to 671. No AdamW run
+  did within 30,000 steps at learning rates 3e-4, 1e-3 or 3e-3 (0 of 9), and Muon on the MLP
+  alone did in 1 of 3, at step 13,800.
+- On an easier 8-letter version, AdamW 1e-3 passed the copy criterion in two of three seeds but
+  reached only 0.58 accuracy on repeated letters, against 1.00 for every Muon setting.
+- With cosine decay over 150,000 steps (Run 8e), one of six AdamW runs learned to copy, at step
+  10,500; the Muon control did at step 1,128.
+- Because AdamW rarely learns the task, the cipher threshold compares full Muon with Muon on
+  attention only, which differ only in the MLP. **Muon on the MLP raises the threshold from 77 to
+  217 ciphers** (+1.48 doublings, 3 of 3 seeds), the same mechanism as in regression.
+
+### Unseen classes in a vision transformer (`vit/`)
+
+- ViT-S/16 models trained on 344 Objects365 classes with dogs held out. On five-way, five-shot
+  dog breeds, Muon-trained features beat AdamW's by 3.6 to 4.3 points whichever optimizer trains
+  the small in-context reader. Assigning each query to the nearest class mean gives 51.7%
+  (AdamW), 54.8% (SGD) and 56.3% (Muon).
+- In the first 0.5% of training an AdamW update puts about 58% of its size into one singular
+  direction, against about 20% for SGD and 2 to 5% for Muon, and 98% of the last hidden layer's
+  units saturate. Muon avoids that collapse. Details in [`vit/REPORT.md`](vit/REPORT.md).
+
+## Documents
+
+- The final report is the authority for every claim. The documents below were written as the
+  runs came in, so their figure numbers and some of their wording predate it.
+- [`WRITEUP.md`](WRITEUP.md): the original experiment in plain language (Runs 1 to 5)
+- [`WRITEUP_MECHANISM.md`](WRITEUP_MECHANISM.md): why Muon memorises more, the width scan and the cipher task (Runs 6 to 8)
+- [`V2_ANSWERS.md`](V2_ANSWERS.md): the analyses added after peer review
+- [`LOG.md`](LOG.md): results, run by run
+- [`PLAN.md`](PLAN.md): the design, measurements, primary endpoints, significance test and fallbacks, fixed before the runs
+- [`reports/`](reports): the generated tables and figures behind every number
+
+## Where each part of the paper comes from
+
+Section, figure and table numbers follow the final report.
+
+| Paper | Runs | Source |
+|---|---|---|
+| Table 4 (runs), Table 5 (hyperparameters) | all | `tasks/` (the exact arguments of every run, one per line); defaults in `train.py`, `train_cipher.py` |
+| Fig. 1 and Sec. 4.1 (threshold at 30,000 steps) | Run 2 | `scripts/writeup_figs.py` -> `reports/figs/writeup/fig1_pool_size.png`; numbers in `reports/run02_table.md`, `reports/writeup_numbers.md` |
+| Fig. 2 (training curves over 300,000 steps), onset and fade ratios | Run 3 | `scripts/fig2_training_curves.py` -> `reports/figs/writeup/fig2_with_training_curves.png`, `reports/fig2_training_curves.txt`; `scripts/run03_dynamics.py` -> `reports/run03_dynamics.md` |
+| Sec. 4.2 and Appendix H (speed or a different solution) | Run 3 | `scripts/speed_vs_path.py` -> `reports/speed_vs_path.txt` |
+| Table 1 and Fig. 7 (ablation), Signum included | Runs 6 and 7b | `scripts/paper_fig_ablation.py results/run06_mech results/run07b_signum reports/figs/fig_ablation.png > reports/table1_ablation.md` |
+| Fig. 3 (threshold against four clocks) and its per-seed gaps | Run 6 | `scripts/run06_mech.py` -> `reports/run06_table.md`, `reports/figs/run06/threshold_vs_clocks_2rows.png`; `scripts/run06_clock_gaps.py` -> `reports/run06_clock_gaps.md` |
+| Sec. 4.3 effective ranks, Appendix K | Runs 6 and 7b | `scripts/run06_effrank.py` -> `reports/figs/run06_effrank/effrank_table.md` |
+| Sec. 4.4, Fig. 6 and Appendix D (learning rates, weight decay) | Runs 2 and 5 | `scripts/run05_robustness.py` -> `reports/run05_robustness.md`, `reports/figs/run05/threshold_vs_lr.png` |
+| Fig. 8 (width) and Appendix I (FLOPs) | Run 7 | `scripts/run07_capacity.py` -> `reports/run07_table.md`, `reports/figs/run07/threshold_vs_width.png`; `scripts/flops.py` -> `reports/flops_table.md` |
+| Appendix E (cut-offs 0.3 to 0.7) | Runs 2 and 5 | `scripts/cutoff_sensitivity.py` -> `reports/cutoff_sensitivity.txt` |
+| Appendix F (examples needed) | Run 2 | `scripts/examples_needed.py` -> `reports/q3_examples_needed_run02.md` |
+| Appendix G (Newton-Schulz map) | none (arithmetic) | `scripts/ns_map.py` -> `reports/ns_map.txt` |
+| Appendix C (compute) | all | `reports/writeup_numbers.md` (CPU runs), `V2_ANSWERS.md` (GPU-hours), `reports/cost_table.md` (per-step cost), `vit/REPORT.md` (ViT) |
+| Run 4 (SGD with momentum, Signum) | Run 4 | `scripts/compare_opts.py` -> `reports/run04_compare.md` |
+| Table 2 (who learns to copy, unlimited pool) | Runs 8b and 8c | per-seed tables in `WRITEUP_MECHANISM.md`; `scripts/run08bc_table.py results/run08b_calib results/run08c_easy results/run08e_cosine` (its printed table is not committed yet) |
+| Sec. 5 cosine-schedule runs | Run 8e | task files `tasks/run08e_cosine_g{3,6}.txt`; Muon control in `V2_ANSWERS.md`; same script as Table 2 |
+| Fig. 4 and the cipher threshold, 77 -> 217 | Runs 8 and 8d | `scripts/run08_cipher.py` -> `reports/run08_table.md`, `reports/run08d_table.md`, `reports/figs/run08d/cipher_vs_pool_size.png` |
+| Sec. 6, Table 3, Fig. 5, Appendix J and Table 11 (ViT) | 48 ViT-S/16 runs (A100 GPUs) | `vit/`: Table 3 from `vit/icl/results/seq-cross/cross.md` (learning rate chosen on the held-out classes); figures from `python vit/make_figs.py`; Table 11 from `vit/V2_NOTES.md`; write-up `vit/REPORT.md` |
+
+Task files for an optional Newton-Schulz dose response (Run 6b: 1, 3 and 4 steps, norm-matched)
+and its analysis script (`scripts/run06b_ns_dose.py`) are included but were not run.
 
 ### What each optimizer costs per training step (measured)
 
@@ -98,70 +168,6 @@ Muon's update takes about 3 ms per step up to width 256, where launching its man
 operations sets the time, and 10 ms at width 512. AdamW's takes 0.2 to 2.6 ms. Muon keeps half
 of AdamW's optimizer memory. Median of three measurements on an RTX A6000; full tables with
 ranges in `reports/cost_table.md` (`scripts/measure_cost.py`).
-
-### A second task: in-context ciphers (Run 8)
-
-A hidden permutation of a 16-letter alphabet; the prompt shows 24 (plain, coded) letter pairs
-and the model predicts each coded letter. Repeated letters can be copied from the prompt; new
-letters can only be guessed among unused codes. Exact Bayes-optimal decoder and memoriser
-play the roles of ridge and dMMSE.
-
-- Learning the task requires attention to find the earlier copy of a letter, and training
-  first sits on a plateau. **Full Muon escapes it in every run, near step 1,000. AdamW, at
-  learning rates 3e-4 to 3e-3, and Muon on the MLP only mostly stay on it.** So Muon's
-  orthogonalised updates speed up the in-context circuit in attention, while the same updates
-  speed up memorisation in the MLP.
-- Where both optimizers fit their pool, Muon again memorises more (256 ciphers: alpha 0.57
-  against 0.36).
-- With a fresh cipher in every prompt and 30,000 steps, **no AdamW run learned the task at
-  learning rates 3e-4, 1e-3 or 3e-3 (0 of 9), while every Muon run did, by step 1,155 (3 of
-  3).** Muon on the MLP only learned it in 1 of 3, at step 13,800.
-- **Muon on attention only learns the task as fast as full Muon** (6 of 6 runs, on the
-  16-letter puzzle and an easier 8-letter one), so Muon's speed-up here lives in attention.
-  AdamW fails even the 8-letter puzzle.
-- Because AdamW cannot learn the task, the cipher threshold compares full Muon with Muon on
-  attention only, which differ only in the MLP. **Muon on the MLP raises the threshold 2.8x**
-  (217 against 77 ciphers, 3 of 3 seeds), the same mechanism as in regression.
-
-[`WRITEUP.md`](WRITEUP.md) explains the original experiment and each result in plain language,
-with figures and caveats. [`WRITEUP_MECHANISM.md`](WRITEUP_MECHANISM.md) does the same for
-Runs 6 to 8.
-
-## Documents
-
-- [`WRITEUP.md`](WRITEUP.md): what we did and what we found (Runs 1 to 5)
-- [`WRITEUP_MECHANISM.md`](WRITEUP_MECHANISM.md): why Muon memorises more, width scan, and the cipher task (Runs 6 to 8)
-- [`LOG.md`](LOG.md): results, run by run
-- [`PLAN.md`](PLAN.md): the design, measurements, primary endpoints, significance test and fallbacks, fixed before the runs
-- [`reports/`](reports): the generated tables and figures behind every number
-
-## Where each part of the paper comes from
-
-This repository is the single source for the paper's code and generated results. Section,
-figure and table numbers follow the first submitted draft.
-
-| Paper | Runs | Source |
-|---|---|---|
-| Sec. 4 headline, Figs 1 and 2, Appendix B | Runs 1 to 5 (779 runs, CPU) | `WRITEUP.md`, `scripts/writeup_figs.py`, `scripts/run05_table.py`, `reports/` |
-| Threshold cut-off from 0.3 to 0.7 | Runs 2 and 5 | `scripts/cutoff_sensitivity.py` -> `reports/cutoff_sensitivity.txt` |
-| Training curves under Fig. 2 (pool error / dMMSE) | Run 3 | `scripts/fig2_training_curves.py` -> `reports/figs/writeup/fig2_with_training_curves.png`, `reports/fig2_training_curves.txt` |
-| Speed or a different solution: clock shift, best new-task error, threshold at equal training loss | Run 3 | `scripts/speed_vs_path.py` -> `reports/speed_vs_path.txt` |
-| Table 1 and Fig. 4 (`fig_ablation`), from the same runs, Signum included | Runs 6 and 7b | `scripts/paper_fig_ablation.py results/run06_mech results/run07b_signum reports/figs/fig_ablation.png > reports/table1_ablation.md` |
-| Fig. 5 (threshold against four clocks) | Run 6 (120 runs, GPU) | `scripts/run06_mech.py` -> `reports/run06_table.md`, `reports/figs/run06/` (the loss and distance clocks are made monotone before interpolation) |
-| Fig. 5 numbers: per-seed gap between the Muon-like and AdamW-like groups at matched step, path length, distance and training loss | Run 6 | `scripts/run06_clock_gaps.py results/run06_mech reports/run06_clock_gaps.md` |
-| Effective rank of the weight change against alpha (all seeds, pools, settings), MLP update spectra at 64 tasks | Runs 6 and 7b | `scripts/run06_effrank.py results/run06_mech results/run07b_signum reports/figs/run06_effrank` -> `effrank_table.md`, `effrank_vs_alpha.png`, `mlp_update_spectra.png` |
-| Fig. 6 (width), Signum at Muon's step length | Run 7 (75 runs, GPU) | `scripts/run07_capacity.py` -> `reports/run07_table.md`, `reports/figs/run07/` |
-| Compute: FLOPs, time and memory per step | Runs 6 and 7 | `scripts/flops.py`, `scripts/measure_cost.py`, `scripts/cost_report.py` -> `reports/flops_table.md`, `reports/cost_table.md` |
-| Newton-Schulz iterations and singular values | none (arithmetic) | `scripts/ns_map.py` -> `reports/ns_map.txt` |
-| Table 2 (cipher, unlimited pool: who learns to copy), with the cosine-schedule runs | Runs 8b, 8c, 8e | `scripts/run08bc_table.py results/run08b_calib results/run08c_easy results/run08e_cosine > reports/run08bc_table.md` |
-| Sec. 5 ciphers, cipher threshold 77 -> 217 | Runs 8 and 8d | `scripts/run08_cipher.py` -> `reports/run08_table.md`, `reports/run08d_table.md`, `reports/figs/run08*/` |
-| Sec. 6 (ViT), its figures and Appendix G | 48 ViT-S/16 runs (A100 GPUs) | `vit/`: write-up `vit/REPORT.md`, v2 notes `vit/V2_NOTES.md`, figures `python vit/make_figs.py`, code and tests in `vit/icl/` (`cd vit && python -m pytest icl/tests`) |
-
-Runs added for the v2 review (task files in `tasks/`): Run 8e, AdamW 3e-4 and 1e-3 (3 seeds each)
-and Muon 0.005 (1 seed) on the cipher task with a 1,000-step warm-up and cosine decay to zero over
-150,000 steps (`train_cipher.py --schedule cosine`). Task files for an optional Newton-Schulz
-dose response (Run 6b: 1, 3 and 4 steps, norm-matched) and its analysis script
-(`scripts/run06b_ns_dose.py`) are included but were not run.
 
 ## Code
 
@@ -211,8 +217,19 @@ python train_cipher.py --opt muon --lr 0.005 --aux_lr 3e-4 --M 256 --steps 15000
 Runs 6 to 8 were trained on RTX A6000 GPUs, three to six runs sharing a GPU, with 32-bit weights,
 activations and optimizer states; Muon's Newton-Schulz iteration runs in bfloat16 on GPU, as in the reference implementation.
 
-The per-run metrics are several hundred megabytes and are not in the repository. The tables
-and figures under `reports/` were generated from them.
+## Data, checkpoints and reproduction
+
+Per-run metrics (`metrics.jsonl`, several hundred megabytes per study) and model checkpoints are
+not in this repository. Every table and figure under `reports/` was generated from them, and
+`tasks/` holds the exact arguments to retrain any run. These run from a fresh clone without them:
+
+```bash
+pip install -r requirements.txt
+python scripts/ns_map.py              # Appendix G; identical to reports/ns_map.txt
+python scripts/check_writeup.py       # ties each number in WRITEUP.md and this README to reports/
+bash scripts/smoke.sh results/smoke   # every optimizer for 300 steps on CPU (about 3 minutes): the code path, not the science
+python vit/make_figs.py               # the ViT figures and vit/numbers.md, from vit/data/vit_page_data.json
+```
 
 ## ViT study
 
