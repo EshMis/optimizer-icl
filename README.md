@@ -177,7 +177,7 @@ ranges in `reports/cost_table.md` (`scripts/measure_cost.py`).
 | `icl/model.py` | GPT-2-style transformer over interleaved (x, y) tokens (Garg et al. 2022 format) |
 | `icl/optim.py` | Muon (Keller Jordan's update), routing: block matrices get the optimizer under study, all else AdamW |
 | `icl/metrics.py` | everything measured at each evaluation: errors by context length, distance to ridge/dMMSE, memorisation score, attention, weight spectra |
-| `train.py` | one training run, writing `metrics.jsonl`, checkpoints, `done.json` |
+| `train.py` | one training run, writing `metrics.jsonl` and `done.json` |
 | `sweep.py` | many runs sharing one GPU |
 | `analyze.py`, `stats.py` | per-run table and figures; paired statistics across seeds |
 | `scripts/compare_opts.py` | all optimizers in one threshold table (Run 4) |
@@ -217,10 +217,10 @@ python train_cipher.py --opt muon --lr 0.005 --aux_lr 3e-4 --M 256 --steps 15000
 Runs 6 to 8 were trained on RTX A6000 GPUs, three to six runs sharing a GPU, with 32-bit weights,
 activations and optimizer states; Muon's Newton-Schulz iteration runs in bfloat16 on GPU, as in the reference implementation.
 
-## Data, checkpoints and reproduction
+## Data and reproduction
 
-Per-run metrics (`metrics.jsonl`, several hundred megabytes per study) and model checkpoints are
-not in this repository. Every table and figure under `reports/` was generated from them, and
+Per-run metrics (`metrics.jsonl`, several hundred megabytes per study) are not in this
+repository. Every table and figure under `reports/` was generated from them, and
 `tasks/` holds the exact arguments to retrain any run. These run from a fresh clone without them:
 
 ```bash
@@ -237,8 +237,8 @@ The report's vision-transformer part (few-shot learning of never-seen classes in
 AdamW, Muon and SGD) is in [`vit/`](vit/README.md): its write-up ([`vit/REPORT.md`](vit/REPORT.md)), figures, the
 script that draws them (`python vit/make_figs.py`), the numbers they are drawn from, and the code that trained
 and tested the ViTs (`vit/icl/`, with its own `vit/requirements.txt`). That code is a separate package from the
-root's `icl/`, so it runs from inside `vit/`: `cd vit && python -m pytest icl/tests`. The per-run read-outs and
-checkpoints of that study are not in the repository.
+root's `icl/`, so it runs from inside `vit/`: `cd vit && python -m pytest icl/tests`. The per-run read-outs of that
+study are not in the repository.
 
 ## References
 

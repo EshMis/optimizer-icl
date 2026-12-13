@@ -131,6 +131,6 @@ python -m icl.train --help          # one training run; the analysis modules run
   `data/vit_page_data.json`: per-seed end-of-training values, means and seed ranges at the 17 checkpoints, and the
   per-test, per-layer and control-run differences with their intervals. `extract_data.py` records how the data
   file was taken from the study's results page.
-- **Not here:** the images, the per-run read-outs (156 MB) and logs, and the model checkpoints. The analysis
+- **Not here:** the images, the per-run read-outs (156 MB) and the logs. The analysis
   scripts read the per-run read-outs from `icl/results/data/runs/`, so they show how each number was computed but
   cannot be rerun from the repository alone; the figures and `numbers.md` can.
